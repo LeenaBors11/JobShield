@@ -1,9 +1,16 @@
 
 import { useState } from "react";
 import { ShieldCheck, Menu, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLoginClick = () => {
+    navigate("/login");
+    setIsOpen(false);
+  };
 
   return (
     <nav className="bg-slate-950 border-b border-slate-800 text-white">
@@ -22,19 +29,33 @@ function Navbar() {
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-8">
 
-          <a href="#home" className="hover:text-blue-400">
+          {/* Desktop Home Button */}
+          <a
+            href="#home"
+            className="hover:text-blue-400 cursor-pointer"
+          >
             Home
           </a>
 
-          <a href="#features" className="hover:text-blue-400">
+          <a
+            href="#features"
+            className="hover:text-blue-400"
+          >
             Features
           </a>
 
-          <a href="#how-it-works" className="hover:text-blue-400">
+          <a
+            href="#how-it-works"
+            className="hover:text-blue-400"
+          >
             How It Works
           </a>
 
-          <button className="bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-lg">
+          <button
+            type="button"
+            onClick={handleLoginClick}
+            className="bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-lg cursor-pointer"
+          >
             Login
           </button>
 
@@ -42,7 +63,8 @@ function Navbar() {
 
         {/* Mobile Menu Button */}
         <button
-          className="md:hidden"
+          type="button"
+          className="md:hidden cursor-pointer"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle navigation menu"
           aria-expanded={isOpen}
@@ -56,19 +78,36 @@ function Navbar() {
       {isOpen && (
         <div className="md:hidden flex flex-col gap-4 px-6 pb-5">
 
-          <a href="#home" onClick={() => setIsOpen(false)}>
+          {/* Mobile Home Button */}
+          <a
+            href="#home"
+            onClick={() => setIsOpen(false)}
+            className="hover:text-blue-400"
+          >
             Home
           </a>
 
-          <a href="#features" onClick={() => setIsOpen(false)}>
+          <a
+            href="#features"
+            onClick={() => setIsOpen(false)}
+            className="hover:text-blue-400"
+          >
             Features
           </a>
 
-          <a href="#how-it-works" onClick={() => setIsOpen(false)}>
+          <a
+            href="#how-it-works"
+            onClick={() => setIsOpen(false)}
+            className="hover:text-blue-400"
+          >
             How It Works
           </a>
 
-          <button className="bg-blue-600 py-2 rounded-lg">
+          <button
+            type="button"
+            onClick={handleLoginClick}
+            className="bg-blue-600 hover:bg-blue-700 py-2 rounded-lg text-center cursor-pointer"
+          >
             Login
           </button>
 
@@ -80,3 +119,8 @@ function Navbar() {
 }
 
 export default Navbar;
+
+
+  
+
+

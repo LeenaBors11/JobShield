@@ -1,4 +1,4 @@
-
+import { useNavigate } from "react-router-dom";
 import {
   Sparkles,
   ScanSearch,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 function Hero() {
+  const navigate = useNavigate();
   return (
     <section className="bg-slate-950 text-white px-6 py-24 md:py-32">
 
@@ -45,13 +46,15 @@ function Hero() {
         {/* Action Buttons */}
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
 
-          <button className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-medium transition">
-
-            <ScanSearch size={20} />
-            Analyze Job
-            <ArrowRight size={18} />
-
-          </button>
+          <button
+  type="button"
+  onClick={() => navigate("/analyze")}
+  className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-medium transition cursor-pointer"
+>
+  <ScanSearch size={20} />
+  Analyze Job
+  <ArrowRight size={18} />
+</button>
 
           <a
             href="#features"

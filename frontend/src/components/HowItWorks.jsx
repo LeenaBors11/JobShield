@@ -1,4 +1,4 @@
-
+import { useNavigate } from "react-router-dom";
 import {
   ClipboardPaste,
   BrainCircuit,
@@ -31,6 +31,7 @@ const steps = [
 ];
 
 function HowItWorks() {
+  const navigate = useNavigate();
   return (
     <section
       id="how-it-works"
@@ -95,12 +96,14 @@ function HowItWorks() {
         {/* Get Started Button */}
         <div className="mt-12 flex justify-center">
 
-          <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-medium transition">
-
-            Get Started
-            <ArrowRight size={20} />
-
-          </button>
+       <button
+  type="button"
+  onClick={() => navigate("/analyze")}
+  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-medium transition cursor-pointer"
+>
+  Get Started
+  <ArrowRight size={20} />
+</button>
 
         </div>
 
