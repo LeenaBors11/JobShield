@@ -1,9 +1,8 @@
-
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import RiskResult from "../components/RiskResult";
-import { detectFraud } from "../utils/fraudDetector";
+import { analyzeJob } from "../services/apiService";
 import { saveAnalysis } from "../services/analysisService";
 
 import {
@@ -23,10 +22,6 @@ import {
 
 function AnalyzeJob() {
 
-  // Database State
-  const [savedAnalysis, setSavedAnalysis] = useState(null);
-  const [databaseError, setDatabaseError] = useState("");
-
   // Form State
   const [formData, setFormData] = useState({
     jobTitle: "",
@@ -35,33 +30,20 @@ function AnalyzeJob() {
     jobDescription: ""
   });
 
-  // Error State
+  // Application States
   const [errors, setErrors] = useState({});
-
-  // Success State
   const [success, setSuccess] = useState("");
-
-  // Loading State
   const [loading, setLoading] = useState(false);
-
-  // Dynamic Result State
   const [result, setResult] = useState(null);
 
-  // Timer Reference
-  const timerRef = useRef(null);
+  // Database States
+  const [savedAnalysis, setSavedAnalysis] = useState(null);
+  const [databaseError, setDatabaseError] = useState("");
 
-  // Clear Timer When Leaving Page
-  useEffect(() => {
-    return () => {
-      clearTimeout(timerRef.current);
-    };
-  }, []);
+  // API Error State
+  const [apiError, setApiError] = useState("");
 
-
-  // ==========================================
-  // HANDLE INPUT CHANGES
-  // ==========================================
-
+  // Handle Input Changes
   const handleChange = (e) => {
 
     const { name, value } = e.target;
@@ -80,14 +62,11 @@ function AnalyzeJob() {
     setResult(null);
     setSavedAnalysis(null);
     setDatabaseError("");
+    setApiError("");
 
   };
 
-
-  // ==========================================
-  // FORM VALIDATION
-  // ==========================================
-
+  // Form Validation
   const validateForm = () => {
 
     const newErrors = {};
@@ -107,8 +86,7 @@ function AnalyzeJob() {
     // Company Name Validation
     if (!formData.companyName.trim()) {
 
-      newErrors.companyName =
-        "Company name is required.";
+      newErrors.companyName = "Company name is required.";
 
     } else if (formData.companyName.trim().length < 2) {
 
@@ -161,12 +139,8 @@ function AnalyzeJob() {
 
   };
 
-
-  // ==========================================
-  // HANDLE FORM SUBMISSION
-  // ==========================================
-
-  const handleSubmit = (e) => {
+  // Handle Form Submission
+  const handleSubmit = async (e) => {
 
     e.preventDefault();
 
@@ -177,6 +151,7 @@ function AnalyzeJob() {
     setResult(null);
     setSavedAnalysis(null);
     setDatabaseError("");
+    setApiError("");
 
     // Validate Form
     if (!validateForm()) return;
@@ -184,69 +159,60 @@ function AnalyzeJob() {
     // Start Loading
     setLoading(true);
 
-    // Simulate Processing
-    timerRef.current = setTimeout(async () => {
+    try {
 
+      // Send Job Details to FastAPI Backend
+      const analysisResult = await analyzeJob(formData);
+
+      // Display Backend Result
+      setResult(analysisResult);
+
+      // Save Result to Supabase
       try {
 
-        // Generate Dynamic Fraud Result
-        const analysisResult = detectFraud(formData);
-
-        // Determine Risk Level
-        const riskLevel =
-          analysisResult.score <= 30
-            ? "Low Risk"
-            : analysisResult.score <= 69
-              ? "Medium Risk"
-              : "High Risk";
-
-        // Store Analysis Result
-        setResult(analysisResult);
-
-        // Save Result to Supabase
         const savedData = await saveAnalysis(
           formData,
-          {
-            ...analysisResult,
-            riskLevel
-          }
+          analysisResult
         );
 
-        // Store Saved Database Record
         setSavedAnalysis(savedData);
 
-        // Display Success Message
         setSuccess(
           "Analysis completed and saved successfully!"
         );
 
       } catch (error) {
 
-        console.error("Analysis error:", error);
+        console.error("Database Error:", error);
 
         setDatabaseError(
-          error.message || "Failed to complete analysis."
+          "Analysis completed, but saving failed: " +
+          error.message
         );
-
-      } finally {
-
-        // Stop Loading
-        setLoading(false);
 
       }
 
-    }, 3000);
+    } catch (error) {
+
+      console.error("API Error:", error);
+
+      setApiError(
+        error.message || "Failed to analyze job."
+      );
+
+    } finally {
+
+      // Stop Loading
+      setLoading(false);
+
+    }
 
   };
 
-
-  // ==========================================
-  // RESET FORM
-  // ==========================================
-
+  // Reset Form
   const handleReset = () => {
 
-    clearTimeout(timerRef.current);
+    if (loading) return;
 
     setFormData({
       jobTitle: "",
@@ -257,18 +223,14 @@ function AnalyzeJob() {
 
     setErrors({});
     setSuccess("");
-    setLoading(false);
     setResult(null);
     setSavedAnalysis(null);
     setDatabaseError("");
+    setApiError("");
 
   };
 
-
-  // ==========================================
-  // COMMON INPUT STYLING
-  // ==========================================
-
+  // Common Input Styling
   const inputClass = (field) =>
     `w-full bg-slate-950 border ${
       errors[field]
@@ -284,17 +246,11 @@ function AnalyzeJob() {
         : "focus:ring-blue-500"
     }`;
 
-
-  // ==========================================
-  // USER INTERFACE
-  // ==========================================
-
   return (
 
     <div className="min-h-screen bg-slate-950 text-white">
 
       {/* Navbar */}
-
       <nav className="border-b border-slate-800">
 
         <div className="max-w-7xl mx-auto px-6 py-4
@@ -308,9 +264,7 @@ function AnalyzeJob() {
             />
 
             <h1 className="text-2xl font-bold">
-
               Job<span className="text-blue-400">Shield</span>
-
             </h1>
 
           </Link>
@@ -322,7 +276,6 @@ function AnalyzeJob() {
           >
 
             <ArrowLeft size={18} />
-
             Dashboard
 
           </Link>
@@ -331,19 +284,15 @@ function AnalyzeJob() {
 
       </nav>
 
-
       {/* Main Content */}
-
       <main className="max-w-7xl mx-auto px-6 py-12">
 
         {/* Page Heading */}
-
         <div className="mb-10">
 
           <div className="flex items-center gap-2 text-blue-400">
 
             <ScanSearch size={22} />
-
             Job Fraud Detection
 
           </div>
@@ -363,13 +312,10 @@ function AnalyzeJob() {
 
         </div>
 
-
         <div className="grid grid-cols-1 lg:grid-cols-2
                         gap-8 items-start">
 
-
           {/* Job Details Card */}
-
           <div className="bg-slate-900 border border-slate-800
                           rounded-2xl p-6 md:p-8">
 
@@ -385,9 +331,7 @@ function AnalyzeJob() {
 
             </p>
 
-
             {/* Success Message */}
-
             {success && (
 
               <div
@@ -406,18 +350,52 @@ function AnalyzeJob() {
 
             )}
 
+            {/* API Error Message */}
+            {apiError && (
 
-            {/* Job Details Form */}
+              <div
+                role="alert"
+                className="mt-6 bg-red-500/10
+                           border border-red-500/30
+                           text-red-400 rounded-lg p-4
+                           flex items-start gap-2 text-sm"
+              >
 
+                <AlertCircle size={20} className="shrink-0" />
+
+                {apiError}
+
+              </div>
+
+            )}
+
+            {/* Database Error Message */}
+            {databaseError && (
+
+              <div
+                role="alert"
+                className="mt-6 bg-yellow-500/10
+                           border border-yellow-500/30
+                           text-yellow-400 rounded-lg p-4
+                           flex items-start gap-2 text-sm"
+              >
+
+                <AlertCircle size={20} className="shrink-0" />
+
+                {databaseError}
+
+              </div>
+
+            )}
+
+            {/* Job Analysis Form */}
             <form
               onSubmit={handleSubmit}
               noValidate
               className="mt-8 space-y-6"
             >
 
-
               {/* Job Title */}
-
               <div>
 
                 <label
@@ -436,8 +414,8 @@ function AnalyzeJob() {
                 </label>
 
                 <input
-                  id="jobTitle"
                   type="text"
+                  id="jobTitle"
                   name="jobTitle"
                   value={formData.jobTitle}
                   onChange={handleChange}
@@ -463,9 +441,7 @@ function AnalyzeJob() {
 
               </div>
 
-
               {/* Company Name */}
-
               <div>
 
                 <label
@@ -484,8 +460,8 @@ function AnalyzeJob() {
                 </label>
 
                 <input
-                  id="companyName"
                   type="text"
+                  id="companyName"
                   name="companyName"
                   value={formData.companyName}
                   onChange={handleChange}
@@ -511,9 +487,7 @@ function AnalyzeJob() {
 
               </div>
 
-
               {/* Job URL */}
-
               <div>
 
                 <label
@@ -527,13 +501,17 @@ function AnalyzeJob() {
                     className="text-blue-400"
                   />
 
-                  Job URL (Optional)
+                  Job URL
+
+                  <span className="text-slate-500 text-sm">
+                    (Optional)
+                  </span>
 
                 </label>
 
                 <input
-                  id="jobUrl"
                   type="url"
+                  id="jobUrl"
                   name="jobUrl"
                   value={formData.jobUrl}
                   onChange={handleChange}
@@ -558,9 +536,7 @@ function AnalyzeJob() {
 
               </div>
 
-
               {/* Job Description */}
-
               <div>
 
                 <label
@@ -592,15 +568,14 @@ function AnalyzeJob() {
                   required
                 />
 
+                {/* Character Count */}
                 <div className="mt-2 flex justify-between
                                 text-xs text-slate-500">
 
                   <span>Minimum 50 characters</span>
 
                   <span>
-
                     {formData.jobDescription.trim().length} characters
-
                   </span>
 
                 </div>
@@ -620,14 +595,10 @@ function AnalyzeJob() {
 
               </div>
 
-
               {/* Action Buttons */}
-
               <div className="flex flex-col sm:flex-row gap-4">
 
-
                 {/* Analyze Button */}
-
                 <button
                   type="submit"
                   disabled={loading}
@@ -666,9 +637,7 @@ function AnalyzeJob() {
 
                 </button>
 
-
                 {/* Reset Button */}
-
                 <button
                   type="button"
                   onClick={handleReset}
@@ -693,9 +662,7 @@ function AnalyzeJob() {
 
           </div>
 
-
           {/* Analysis Result Card */}
-
           <div
             aria-busy={loading}
             className="bg-slate-900 border border-slate-800
@@ -710,17 +677,14 @@ function AnalyzeJob() {
 
             <p className="mt-2 text-slate-400">
 
-              Your demo fraud risk assessment will appear here.
+              Your job fraud risk assessment will appear here.
 
             </p>
 
-
             {/* Conditional Rendering */}
-
             {loading ? (
 
               /* Loading State */
-
               <div
                 role="status"
                 className="flex flex-col items-center
@@ -746,14 +710,12 @@ function AnalyzeJob() {
 
                 <p className="mt-3 text-slate-400 max-w-sm">
 
-                  Checking job details for suspicious keywords
-                  and saving the analysis.
+                  Sending job details to the backend
+                  and checking for suspicious indicators.
 
                 </p>
 
-
                 {/* Animated Dots */}
-
                 <div className="mt-6 flex gap-2">
 
                   <span className="w-3 h-3 rounded-full
@@ -776,14 +738,52 @@ function AnalyzeJob() {
 
             ) : result ? (
 
-              /* Dynamic Fraud Risk Result */
+              /* Backend Analysis Result */
+              <div>
 
-              <RiskResult result={result} />
+                <RiskResult result={result} />
+
+                {/* Database Saved Status */}
+                {savedAnalysis && (
+
+                  <div className="mt-6 bg-green-500/10
+                                  border border-green-500/30
+                                  rounded-lg p-4">
+
+                    <div className="flex items-center gap-2
+                                    text-green-400 font-medium">
+
+                      <CheckCircle size={20} />
+
+                      Saved to Database
+
+                    </div>
+
+                    <p className="mt-2 text-sm text-slate-400">
+
+                      Your analysis has been saved successfully.
+
+                    </p>
+
+                    <Link
+                      to="/history"
+                      className="inline-block mt-3 text-sm
+                                 text-blue-400 hover:text-blue-300"
+                    >
+
+                      View Analysis History
+
+                    </Link>
+
+                  </div>
+
+                )}
+
+              </div>
 
             ) : (
 
               /* Initial Empty State */
-
               <div className="flex flex-col items-center
                               justify-center text-center py-20">
 
@@ -815,86 +815,7 @@ function AnalyzeJob() {
 
             )}
 
-
-            {/* Database Success Message */}
-
-            {savedAnalysis && !loading && (
-
-              <div
-                role="status"
-                className="mt-6 bg-green-500/10
-                           border border-green-500/30
-                           rounded-lg p-4"
-              >
-
-                <div className="flex items-center gap-2
-                                text-green-400">
-
-                  <CheckCircle size={22} />
-
-                  <h3 className="font-semibold">
-
-                    Saved to Database
-
-                  </h3>
-
-                </div>
-
-                <p className="mt-2 text-sm text-slate-400">
-
-                  Your analysis has been successfully saved
-                  to your analysis history.
-
-                </p>
-
-                <p className="mt-2 text-xs text-slate-500 break-all">
-
-                  Analysis ID: {savedAnalysis.id}
-
-                </p>
-
-              </div>
-
-            )}
-
-
-            {/* Database Error Message */}
-
-            {databaseError && !loading && (
-
-              <div
-                role="alert"
-                className="mt-6 bg-red-500/10
-                           border border-red-500/30
-                           rounded-lg p-4"
-              >
-
-                <div className="flex items-center gap-2
-                                text-red-400">
-
-                  <AlertCircle size={22} />
-
-                  <h3 className="font-semibold">
-
-                    Analysis Error
-
-                  </h3>
-
-                </div>
-
-                <p className="mt-2 text-sm text-red-300">
-
-                  {databaseError}
-
-                </p>
-
-              </div>
-
-            )}
-
-
             {/* Information Message */}
-
             <div className="mt-6 bg-blue-500/10 border
                             border-blue-500/20 rounded-lg
                             p-4 flex items-start gap-3">
@@ -906,7 +827,7 @@ function AnalyzeJob() {
 
               <p className="text-sm text-slate-400">
 
-                This demo uses keyword-based rules.
+                This demo uses backend keyword-based rules.
                 A low risk score does not guarantee that
                 a job is genuine. Always verify the company
                 independently before applying.
