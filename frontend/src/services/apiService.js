@@ -1,57 +1,80 @@
-const API_URL =
+import { getAccessToken } from "./authService";
+
+import {
+  ApiError,
+  handleApiError,
+} from "../utils/apiError";
+
+// Backend API URL
+const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
-  "http://127.0.0.1:8000";
+  "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
+
+// Reusable API request function
+async function apiRequest(endpoint, options = {}) {
+  let response;
+
+  // Send HTTP request
+  try {
+    response = await fetch(
+      `${API_BASE_URL}${endpoint}`,
+      options
+    );
+  } catch {
+    throw new ApiError(
+      "Unable to connect to the backend. Please check your connection and try again."
+    );
+  }
+
+  // Parse JSON response safely
+  const data = await response.json().catch(() => null);
+
+  // Handle unsuccessful responses
+  if (!response.ok) {
+    handleApiError(response, data);
+  }
+
+  // Handle invalid backend response
+  if (data === null) {
+    throw new ApiError(
+      "Invalid response from the backend.",
+      response.status
+    );
+  }
+
+  return data;
+}
 
 // Check backend health
 export async function checkBackendHealth() {
-  const response = await fetch(`${API_URL}/health`);
-
-  if (!response.ok) {
-    throw new Error("Backend health check failed.");
-  }
-
-  return await response.json();
+  return await apiRequest("/health", {
+    method: "GET",
+  });
 }
 
-// Send job details to FastAPI
+// Analyze job using JWT authentication
 export async function analyzeJob(formData) {
-  try {
-    const response = await fetch(`${API_URL}/api/analyze`, {
-      method: "POST",
+  // Retrieve current user's access token
+  const accessToken = await getAccessToken();
 
-      headers: {
-        "Content-Type": "application/json"
-      },
+  // Prepare job details
+  const payload = {
+    jobTitle: formData.jobTitle.trim(),
+    companyName: formData.companyName.trim(),
+    jobUrl: formData.jobUrl?.trim() || null,
+    jobDescription: formData.jobDescription.trim(),
+  };
 
-      body: JSON.stringify({
-        jobTitle: formData.jobTitle.trim(),
-        companyName: formData.companyName.trim(),
-        jobUrl: formData.jobUrl?.trim() || "",
-        jobDescription: formData.jobDescription.trim()
-      })
-    });
+  // Send authenticated analysis request
+  return await apiRequest("/api/analyze", {
+    method: "POST",
 
-    const data = await response.json();
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
 
-    if (!response.ok) {
-      const message = Array.isArray(data.detail)
-        ? data.detail.map((error) => error.msg).join(", ")
-        : data.detail || "Job analysis failed.";
-
-      throw new Error(message);
-    }
-
-    return data;
-
-  } catch (error) {
-    console.error("API Error:", error);
-
-    if (error instanceof TypeError) {
-      throw new Error(
-        "Cannot connect to backend. Please start the FastAPI server."
-      );
-    }
-
-    throw error;
-  }
+    body: JSON.stringify(payload),
+  });
 }

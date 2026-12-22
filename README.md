@@ -1,35 +1,23 @@
-# JobShield
+## Backend Security and API Improvements
 
-AI-Powered Job Fraud Detection System
+- Supabase JWT-based authentication.
+- Protected FastAPI job analysis endpoint.
+- Automatic access token retrieval from the frontend.
+- Global backend exception handling.
+- Centralized frontend API error handling.
+- Environment-based application configuration.
+- API request logging with unique request IDs and processing times.
+- Rotating log files.
+- Backend connection failure handling and recovery.
 
-## Project Overview
+### API Endpoints
 
-JobShield is an application designed to help job seekers identify potentially fraudulent job postings from LinkedIn, Naukri and other job portals.
+| Method | Endpoint | Authentication |
+|---|---|---|
+| GET | `/` | Public |
+| GET | `/health` | Public |
+| POST | `/api/analyze` | JWT required |
 
-## Technology Stack
+### Current Development Status
 
-- Frontend: React.js, JavaScript, Tailwind CSS
-- Backend: FastAPI
-- Database: Supabase
-- Authentication: Supabase Auth
-- AI: Hugging Face pre-trained model (planned)
-- Version Control: Git and GitHub
-
-## Planned Features
-
-- Job description analysis
-- Job fraud risk detection
-- Fraud warning indicators
-- User registration and login
-- Analysis history
-- User dashboard
-
-## Project Status
-
-Under development.
-
-Day 1: React frontend setup, Tailwind CSS configuration and GitHub integration completed.
-
-## Developer
-
-Leena Borse
+JobShield currently uses a simulated keyword-based fraud detection system. Pretrained AI model integration is planned for the next development phase.
