@@ -21,3 +21,10 @@ __pycache__/
 # Log files
 *.log
 logs/
+
+# AI model files and cache
+.cache/
+hf_cache/
+*.safetensors
+*.onnx
+pytorch_model.bin

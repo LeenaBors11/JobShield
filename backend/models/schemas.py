@@ -52,3 +52,11 @@ class JobAnalysisResponse(BaseModel):
     recommendations: List[str]
 
     isDemo: bool = True
+
+    analysisType: str = "keyword"
+
+    keywordScore: float | None = None
+
+    aiScore: float | None = None
+
+    aiPrediction: dict | None = None

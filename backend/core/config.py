@@ -59,6 +59,7 @@ class Settings:
     SUPABASE_PUBLISHABLE_KEY = os.getenv(
         "SUPABASE_PUBLISHABLE_KEY", ""
     )
+    SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
 
     # Hugging Face configuration
     HF_TOKEN = os.getenv(

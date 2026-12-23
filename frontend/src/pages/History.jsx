@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
@@ -27,7 +26,8 @@ import {
   LoaderCircle,
   AlertCircle,
   CheckCircle,
-  RefreshCw
+  RefreshCw,
+  BrainCircuit
 } from "lucide-react";
 
 function History() {
@@ -43,21 +43,18 @@ function History() {
   const [success, setSuccess] = useState("");
   const [deletingId, setDeletingId] = useState(null);
 
-
-  // ==========================================
-  // FETCH ANALYSES FROM SUPABASE
-  // ==========================================
-
+  // Fetch Analysis History
   const fetchAnalyses = async () => {
 
     try {
 
       setLoading(true);
       setError("");
+      setSuccess("");
 
       const data = await getAnalyses();
 
-      setAnalyses(data);
+      setAnalyses(data || []);
       setSelectedAnalysis(null);
 
     } catch (error) {
@@ -73,22 +70,13 @@ function History() {
       setLoading(false);
 
     }
-
   };
 
-
-  // Fetch records when page opens
   useEffect(() => {
-
     fetchAnalyses();
-
   }, []);
 
-
-  // ==========================================
-  // DELETE ANALYSIS FROM SUPABASE
-  // ==========================================
-
+  // Delete Analysis
   const handleDelete = async (id) => {
 
     if (deletingId !== null || loading) return;
@@ -105,15 +93,12 @@ function History() {
       setError("");
       setSuccess("");
 
-      // Delete from Supabase
       await deleteAnalysis(id);
 
-      // Remove deleted record from React state
       setAnalyses((prev) =>
         prev.filter((item) => item.id !== id)
       );
 
-      // Close details if deleted record is selected
       setSelectedAnalysis((prev) =>
         prev?.id === id ? null : prev
       );
@@ -133,14 +118,55 @@ function History() {
       setDeletingId(null);
 
     }
-
   };
 
+  // Check Analysis Type
+  const isHybrid = (item) =>
+    item.analysis_type === "hybrid" &&
+    item.is_demo === false;
 
-  // ==========================================
-  // CALCULATE STATISTICS
-  // ==========================================
+  // Validate Score
+  const isValidScore = (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 100;
 
+  // Format Score
+  const formatScore = (value) =>
+    isValidScore(value)
+      ? Number(value.toFixed(2))
+      : "N/A";
+
+  // Get Keyword Score
+  const getKeywordScore = (item) => {
+
+    if (isValidScore(item.keyword_score)) {
+      return item.keyword_score;
+    }
+
+    if (!isHybrid(item) && isValidScore(item.risk_score)) {
+      return item.risk_score;
+    }
+
+    return null;
+  };
+
+  // Get Analysis Label
+  const getAnalysisLabel = (item) => {
+
+    if (isHybrid(item)) {
+      return "HYBRID AI ANALYSIS";
+    }
+
+    if (item.is_demo) {
+      return "KEYWORD-BASED DEMO";
+    }
+
+    return "KEYWORD-BASED ANALYSIS";
+  };
+
+  // Statistics
   const totalAnalyses = analyses.length;
 
   const lowRisk = analyses.filter(
@@ -155,32 +181,27 @@ function History() {
     (item) => item.risk_level === "High Risk"
   ).length;
 
-
-  // ==========================================
-  // SEARCH AND FILTER
-  // ==========================================
-
+  // Search and Filter
   const filteredAnalyses = analyses.filter((item) => {
 
     const searchText = search.trim().toLowerCase();
 
     const matchesSearch =
-      item.job_title.toLowerCase().includes(searchText) ||
-      item.company_name.toLowerCase().includes(searchText);
+      (item.job_title || "")
+        .toLowerCase()
+        .includes(searchText) ||
+      (item.company_name || "")
+        .toLowerCase()
+        .includes(searchText);
 
     const matchesRisk =
       riskFilter === "All" ||
       item.risk_level === riskFilter;
 
     return matchesSearch && matchesRisk;
-
   });
 
-
-  // ==========================================
-  // RISK STYLING
-  // ==========================================
-
+  // Risk Styling
   const getRiskStyle = (riskLevel) => {
 
     if (riskLevel === "Low Risk") {
@@ -190,7 +211,6 @@ function History() {
         badge: "bg-green-500/10 border-green-500/30",
         progress: "bg-green-500"
       };
-
     }
 
     if (riskLevel === "Medium Risk") {
@@ -200,39 +220,44 @@ function History() {
         badge: "bg-yellow-500/10 border-yellow-500/30",
         progress: "bg-yellow-500"
       };
+    }
 
+    if (riskLevel === "High Risk") {
+
+      return {
+        text: "text-red-400",
+        badge: "bg-red-500/10 border-red-500/30",
+        progress: "bg-red-500"
+      };
     }
 
     return {
-      text: "text-red-400",
-      badge: "bg-red-500/10 border-red-500/30",
-      progress: "bg-red-500"
+      text: "text-slate-400",
+      badge: "bg-slate-500/10 border-slate-500/30",
+      progress: "bg-slate-500"
     };
-
   };
 
-
-  // ==========================================
-  // FORMAT DATE
-  // ==========================================
-
+  // Format Date
   const formatDate = (date) => {
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    if (!date) return "Not available";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not available";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "short",
       year: "numeric"
     });
-
   };
 
-
-  // ==========================================
-  // STATISTICS CARDS
-  // ==========================================
-
+  // Statistics Cards
   const stats = [
-
     {
       title: "Total Analyzed",
       value: totalAnalyses,
@@ -240,7 +265,6 @@ function History() {
       color: "text-blue-400",
       background: "bg-blue-500/10"
     },
-
     {
       title: "Low Risk",
       value: lowRisk,
@@ -248,7 +272,6 @@ function History() {
       color: "text-green-400",
       background: "bg-green-500/10"
     },
-
     {
       title: "Medium Risk",
       value: mediumRisk,
@@ -256,7 +279,6 @@ function History() {
       color: "text-yellow-400",
       background: "bg-yellow-500/10"
     },
-
     {
       title: "High Risk",
       value: highRisk,
@@ -264,20 +286,13 @@ function History() {
       color: "text-red-400",
       background: "bg-red-500/10"
     }
-
   ];
-
-
-  // ==========================================
-  // USER INTERFACE
-  // ==========================================
 
   return (
 
     <div className="min-h-screen bg-slate-950 text-white">
 
       {/* Navbar */}
-
       <nav className="border-b border-slate-800">
 
         <div className="max-w-7xl mx-auto px-6 py-4
@@ -301,24 +316,18 @@ function History() {
             className="flex items-center gap-2
                        text-slate-400 hover:text-white"
           >
-
             <ArrowLeft size={18} />
             Dashboard
-
           </Link>
 
         </div>
 
       </nav>
 
-
       {/* Main Content */}
-
       <main className="max-w-7xl mx-auto px-6 py-12">
 
-
         {/* Page Heading */}
-
         <div className="flex flex-col md:flex-row
                         md:items-center justify-between
                         gap-6 mb-8">
@@ -341,10 +350,8 @@ function History() {
             </h1>
 
             <p className="mt-3 text-slate-400">
-
               View and manage your previous job fraud
               assessments.
-
             </p>
 
           </div>
@@ -356,17 +363,13 @@ function History() {
                        rounded-lg px-6 py-3 font-medium
                        transition"
           >
-
             <ScanSearch size={20} />
             Analyze New Job
-
           </Link>
 
         </div>
 
-
         {/* Success Message */}
-
         {success && (
 
           <div
@@ -376,18 +379,13 @@ function History() {
                        rounded-xl p-4 flex items-center
                        gap-3 text-green-400"
           >
-
             <CheckCircle size={22} />
-
             {success}
-
           </div>
 
         )}
 
-
         {/* Error Message */}
-
         {error && (
 
           <div
@@ -400,7 +398,6 @@ function History() {
             <div className="flex items-center gap-3">
 
               <AlertCircle size={22} />
-
               {error}
 
             </div>
@@ -413,19 +410,15 @@ function History() {
                          text-sm underline cursor-pointer
                          disabled:opacity-50"
             >
-
               <RefreshCw size={16} />
               Reload History
-
             </button>
 
           </div>
 
         )}
 
-
         {/* Statistics Cards */}
-
         <div className="grid grid-cols-1 sm:grid-cols-2
                         lg:grid-cols-4 gap-5 mb-10">
 
@@ -463,22 +456,17 @@ function History() {
                 </h2>
 
                 <p className="mt-2 text-slate-400">
-
                   {stat.title}
-
                 </p>
 
               </div>
 
             );
-
           })}
 
         </div>
 
-
         {/* History Section */}
-
         <section className="bg-slate-900 border
                             border-slate-800
                             rounded-2xl p-6 md:p-8">
@@ -489,15 +477,11 @@ function History() {
             <div>
 
               <h2 className="text-2xl font-bold">
-
                 Previous Analyses
-
               </h2>
 
               <p className="mt-2 text-slate-400">
-
                 Search and filter your saved job analyses.
-
               </p>
 
             </div>
@@ -524,9 +508,7 @@ function History() {
 
           </div>
 
-
           {/* Search and Filter */}
-
           <div className="mt-6 flex flex-col
                           md:flex-row gap-4">
 
@@ -557,9 +539,7 @@ function History() {
             <select
               aria-label="Filter by risk level"
               value={riskFilter}
-              onChange={(e) =>
-                setRiskFilter(e.target.value)
-              }
+              onChange={(e) => setRiskFilter(e.target.value)}
               className="bg-slate-950 border
                          border-slate-700 rounded-lg
                          px-4 py-3 text-white
@@ -576,15 +556,12 @@ function History() {
 
           </div>
 
-
           {/* Analysis Records */}
-
           <div className="mt-8 space-y-4">
 
             {loading ? (
 
               /* Loading State */
-
               <div
                 role="status"
                 className="flex flex-col items-center
@@ -597,15 +574,11 @@ function History() {
                 />
 
                 <h3 className="mt-5 text-xl font-semibold">
-
                   Loading Analysis History...
-
                 </h3>
 
                 <p className="mt-2 text-slate-400">
-
                   Retrieving your saved analyses.
-
                 </p>
 
               </div>
@@ -626,6 +599,29 @@ function History() {
 
                 const style = getRiskStyle(item.risk_level);
 
+                const hybrid = isHybrid(item);
+
+                const keywordScore = getKeywordScore(item);
+
+                const aiScore = hybrid
+                  ? item.ai_score
+                  : null;
+
+                const prediction = hybrid
+                  ? item.ai_prediction
+                  : null;
+
+                const predictionLabel = String(
+                  prediction?.label || ""
+                ).toUpperCase();
+
+                const predictionColor =
+                  predictionLabel === "SCAM"
+                    ? "text-red-400"
+                    : predictionLabel === "SAFE"
+                      ? "text-green-400"
+                      : "text-slate-400";
+
                 return (
 
                   <div
@@ -642,7 +638,6 @@ function History() {
                                     justify-between gap-4">
 
                       {/* Job Information */}
-
                       <div className="flex items-start gap-4">
 
                         <div className="w-12 h-12
@@ -659,7 +654,7 @@ function History() {
 
                         </div>
 
-                        <div>
+                        <div className="min-w-0">
 
                           <h3 className="text-lg font-semibold
                                          break-words">
@@ -673,7 +668,6 @@ function History() {
                                         text-slate-400">
 
                             <Building2 size={16} />
-
                             {item.company_name}
 
                           </p>
@@ -683,35 +677,44 @@ function History() {
                                         text-slate-500">
 
                             <CalendarDays size={15} />
-
                             {formatDate(item.created_at)}
 
                           </p>
 
-                          {item.is_demo && (
+                          {/* Analysis Type Label */}
+                          <div className={`mt-3 inline-flex
+                                          items-center gap-2
+                                          px-3 py-1 rounded-lg
+                                          text-xs border
+                                          ${
+                                            hybrid
+                                              ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                              : "bg-yellow-500/10 border-yellow-500/30 text-yellow-400"
+                                          }`}>
 
-                            <p className="mt-2 text-xs
-                                          text-blue-400">
+                            {hybrid ? (
+                              <BrainCircuit size={15} />
+                            ) : (
+                              <ScanSearch size={15} />
+                            )}
 
-                              Demo Analysis
+                            {getAnalysisLabel(item)}
 
-                            </p>
-
-                          )}
+                          </div>
 
                         </div>
 
                       </div>
 
-
-                      {/* Risk Score */}
-
+                      {/* Final Risk Score */}
                       <div className="md:text-right">
 
                         <h3 className={`text-3xl font-bold
                                         ${style.text}`}>
 
-                          {item.risk_score}%
+                          {isValidScore(item.risk_score)
+                            ? `${formatScore(item.risk_score)}/100`
+                            : "N/A"}
 
                         </h3>
 
@@ -729,33 +732,198 @@ function History() {
 
                     </div>
 
-
-                    {/* Progress Bar */}
-
-                    <div className="mt-5 h-2 bg-slate-800
-                                    rounded-full overflow-hidden">
+                    {/* Final Score Progress Bar */}
+                    <div
+                      role="progressbar"
+                      aria-label="Final fraud risk score"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        isValidScore(item.risk_score)
+                          ? item.risk_score
+                          : undefined
+                      }
+                      className="mt-5 h-2 bg-slate-800
+                                 rounded-full overflow-hidden"
+                    >
 
                       <div
                         className={`h-full rounded-full
                                     ${style.progress}`}
                         style={{
-                          width: `${item.risk_score}%`
+                          width: `${
+                            isValidScore(item.risk_score)
+                              ? item.risk_score
+                              : 0
+                          }%`
                         }}
                       />
 
                     </div>
 
+                    {/* Hybrid Score Breakdown */}
+                    <div className="mt-5 grid grid-cols-1
+                                    sm:grid-cols-2 gap-4">
+
+                      {/* Keyword Score */}
+                      <div className="bg-slate-900 border
+                                      border-slate-800
+                                      rounded-xl p-4">
+
+                        <div className="flex items-center
+                                        gap-2 text-blue-400">
+
+                          <ScanSearch size={20} />
+
+                          <span className="text-sm">
+                            Keyword Score
+                          </span>
+
+                        </div>
+
+                        <h3 className="mt-3 text-2xl
+                                       font-bold text-blue-400">
+
+                          {isValidScore(keywordScore)
+                            ? `${formatScore(keywordScore)}/100`
+                            : "N/A"}
+
+                        </h3>
+
+                        <div className="mt-3 h-2 bg-slate-800
+                                        rounded-full overflow-hidden">
+
+                          <div
+                            className="h-full bg-blue-500
+                                       rounded-full"
+                            style={{
+                              width: `${
+                                isValidScore(keywordScore)
+                                  ? keywordScore
+                                  : 0
+                              }%`
+                            }}
+                          />
+
+                        </div>
+
+                      </div>
+
+                      {/* AI Scam Score */}
+                      <div className="bg-slate-900 border
+                                      border-slate-800
+                                      rounded-xl p-4">
+
+                        <div className="flex items-center
+                                        gap-2 text-purple-400">
+
+                          <BrainCircuit size={20} />
+
+                          <span className="text-sm">
+                            AI Scam Score
+                          </span>
+
+                        </div>
+
+                        <h3 className="mt-3 text-2xl
+                                       font-bold text-purple-400">
+
+                          {isValidScore(aiScore)
+                            ? `${formatScore(aiScore)}/100`
+                            : "N/A"}
+
+                        </h3>
+
+                        <div className="mt-3 h-2 bg-slate-800
+                                        rounded-full overflow-hidden">
+
+                          <div
+                            className="h-full bg-purple-500
+                                       rounded-full"
+                            style={{
+                              width: `${
+                                isValidScore(aiScore)
+                                  ? aiScore
+                                  : 0
+                              }%`
+                            }}
+                          />
+
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                    {/* AI Prediction Summary */}
+                    {hybrid && prediction?.success === true && (
+
+                      <div className="mt-4 bg-slate-900
+                                      border border-slate-800
+                                      rounded-xl p-4 space-y-3">
+
+                        <div className="flex items-center
+                                        justify-between gap-3">
+
+                          <span className="text-sm text-slate-400">
+                            AI Prediction
+                          </span>
+
+                          <span className={`font-semibold
+                                           ${predictionColor}`}>
+
+                            {predictionLabel || "N/A"}
+
+                          </span>
+
+                        </div>
+
+                        <div className="flex items-center
+                                        justify-between gap-3">
+
+                          <span className="text-sm text-slate-400">
+                            Model Confidence
+                          </span>
+
+                          <span className="font-semibold
+                                           text-purple-400">
+
+                            {isValidScore(prediction.confidence)
+                              ? `${formatScore(prediction.confidence)}%`
+                              : "N/A"}
+
+                          </span>
+
+                        </div>
+
+                        <p className="text-xs text-slate-500">
+                          Model confidence is not proof
+                          that a job is genuine or fraudulent.
+                        </p>
+
+                      </div>
+
+                    )}
+
+                    {/* Keyword Analysis Message */}
+                    {!hybrid && (
+
+                      <p className="mt-4 text-xs text-slate-500">
+
+                        AI prediction is unavailable for
+                        this keyword-based record.
+
+                      </p>
+
+                    )}
 
                     {/* Action Buttons */}
-
                     <div className="mt-5 flex flex-wrap
                                     justify-end gap-3">
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setSelectedAnalysis(item)
-                        }
+                        onClick={() => setSelectedAnalysis(item)}
                         className="flex items-center gap-2
                                    border border-blue-500/30
                                    text-blue-400 rounded-lg
@@ -786,23 +954,18 @@ function History() {
                         {deletingId === item.id ? (
 
                           <>
-
                             <LoaderCircle
                               size={17}
                               className="animate-spin"
                             />
-
                             Deleting...
-
                           </>
 
                         ) : (
 
                           <>
-
                             <Trash2 size={17} />
                             Delete
-
                           </>
 
                         )}
@@ -814,13 +977,11 @@ function History() {
                   </div>
 
                 );
-
               })
 
             ) : (
 
               /* Empty State */
-
               <div className="flex flex-col items-center
                               justify-center text-center
                               py-16">
@@ -891,9 +1052,7 @@ function History() {
 
           </div>
 
-
           {/* Record Count */}
-
           {!loading && !(error && analyses.length === 0) && (
 
             <p className="mt-6 text-sm text-slate-500">
@@ -907,9 +1066,7 @@ function History() {
 
         </section>
 
-
         {/* View Details Panel */}
-
         {selectedAnalysis && (
 
           <section className="mt-8 bg-slate-900
@@ -920,9 +1077,7 @@ function History() {
                             justify-between mb-6">
 
               <h2 className="text-xl font-bold">
-
                 Analysis Details
-
               </h2>
 
               <button
@@ -939,11 +1094,9 @@ function History() {
 
             </div>
 
-
             <div className="space-y-5">
 
               {/* Job Title */}
-
               <div>
 
                 <p className="text-sm text-slate-400">
@@ -956,9 +1109,7 @@ function History() {
 
               </div>
 
-
               {/* Company Name */}
-
               <div>
 
                 <p className="text-sm text-slate-400">
@@ -971,9 +1122,7 @@ function History() {
 
               </div>
 
-
               {/* Job URL */}
-
               <div>
 
                 <p className="text-sm text-slate-400">
@@ -988,9 +1137,7 @@ function History() {
 
               </div>
 
-
               {/* Analysis Date */}
-
               <div>
 
                 <p className="text-sm text-slate-400">
@@ -1003,9 +1150,7 @@ function History() {
 
               </div>
 
-
               {/* Job Description */}
-
               <div>
 
                 <p className="text-sm text-slate-400">
@@ -1025,27 +1170,46 @@ function History() {
 
               </div>
 
-
-              {/* Complete Risk Result */}
-
+              {/* Complete Hybrid Risk Result */}
               <RiskResult
                 result={{
+
                   score: selectedAnalysis.risk_score,
+
                   riskLevel: selectedAnalysis.risk_level,
-                  indicators: selectedAnalysis.indicators || [],
+
+                  analysisType:
+                    selectedAnalysis.analysis_type || "keyword",
+
+                  isDemo: selectedAnalysis.is_demo,
+
+                  keywordScore:
+                    getKeywordScore(selectedAnalysis),
+
+                  aiScore: isHybrid(selectedAnalysis)
+                    ? selectedAnalysis.ai_score
+                    : null,
+
+                  aiPrediction: isHybrid(selectedAnalysis)
+                    ? selectedAnalysis.ai_prediction
+                    : null,
+
+                  indicators:
+                    selectedAnalysis.indicators || [],
+
                   recommendations:
                     selectedAnalysis.recommendations || []
+
                 }}
               />
 
-
               {/* Disclaimer */}
-
               <p className="text-xs text-slate-500">
 
-                These results are generated using demo
-                keyword-based rules. Always verify the
-                company independently before applying.
+                These are previously saved automated
+                risk assessments. Always verify the company
+                independently before applying or sharing
+                personal information.
 
               </p>
 
@@ -1060,7 +1224,6 @@ function History() {
     </div>
 
   );
-
 }
 
 export default History;
