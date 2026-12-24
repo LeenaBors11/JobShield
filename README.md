@@ -51,3 +51,43 @@ JobShield currently uses a simulated keyword-based fraud detection system. Pretr
 JobShield provides automated job fraud risk assessments.
 A low risk score does not guarantee that a job is genuine.
 Always verify the company independently before applying.
+
+## Day 9 – Improved Hybrid Fraud Detection
+
+### Completed Features
+
+- Enhanced keyword-based fraud detection with 11 fraud categories.
+- Regular expression-based keyword matching.
+- Text normalization and common negative phrase handling.
+- Duplicate keyword scoring prevention.
+- Improved hybrid AI and keyword scoring.
+- Critical fraud indicator protection.
+- Agreement-based risk score adjustment.
+- AI response and score validation.
+- Custom AI exception handling.
+- Automatic keyword-based fallback.
+- 60-second model loading retry cooldown.
+- Thread-safe model loading and prediction.
+- Improved backend logging.
+
+### Hybrid Scoring Strategy
+
+- AI score weight: 60%.
+- Keyword score weight: 40%.
+- Final score cannot fall below the keyword score.
+- Critical fraud indicators maintain a minimum score of 70.
+- Agreement bonus of 10 points when both scores are at least 60.
+- Maximum risk score: 100.
+
+### Testing Results
+
+- Keyword detection: 8/8 tests passed.
+- Hybrid scoring: 5/5 tests passed.
+- AI fallback test: Passed.
+- Frontend and backend integration: Passed.
+- Supabase database verification: Passed.
+- Analysis History verification: Passed.
+
+### Limitations
+
+Risk scores are heuristic assessments, not verified probabilities of fraud. The AI model processes up to 512 tokens per prediction. Users should independently verify job offers before sharing sensitive information or making payments.
