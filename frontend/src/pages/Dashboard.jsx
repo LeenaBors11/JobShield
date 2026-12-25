@@ -1,13 +1,15 @@
-
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+import DashboardCharts from "../components/DashboardCharts";
+import AIInsights from "../components/AIInsights";
 
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 
 import {
   getAnalyses,
-  getAnalysisStats
+  calculateAnalysisStats
 } from "../services/analysisService";
 
 import {
@@ -27,32 +29,42 @@ import {
   RefreshCw,
   AlertCircle,
   Info,
-  LayoutDashboard
+  LayoutDashboard,
+  Activity,
+  ChartPie
 } from "lucide-react";
+
 
 function Dashboard() {
 
-  // Authentication
   const { user } = useAuth();
+
   const navigate = useNavigate();
 
-  // State Variables
-  const [stats, setStats] = useState({
-    total: 0,
-    lowRisk: 0,
-    mediumRisk: 0,
-    highRisk: 0
-  });
+
+  // ==========================================
+  // 1. STATE VARIABLES
+  // ==========================================
+
+  const [stats, setStats] = useState(
+    calculateAnalysisStats([])
+  );
 
   const [recentAnalyses, setRecentAnalyses] = useState([]);
+
+  const [allAnalyses, setAllAnalyses] = useState([]);
+
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState("");
+
   const [logoutError, setLogoutError] = useState("");
+
   const [loggingOut, setLoggingOut] = useState(false);
 
 
   // ==========================================
-  // FETCH DASHBOARD DATA
+  // 2. FETCH DASHBOARD DATA
   // ==========================================
 
   const fetchDashboardData = async () => {
@@ -60,18 +72,22 @@ function Dashboard() {
     try {
 
       setLoading(true);
+
       setError("");
 
-      // Fetch statistics and analysis records
-      const [statsData, analysesData] = await Promise.all([
-        getAnalysisStats(),
-        getAnalyses()
-      ]);
+      const analysesData = await getAnalyses();
 
-      // Store actual statistics
+      const statsData = calculateAnalysisStats(
+        analysesData
+      );
+
+      // Update dashboard statistics
       setStats(statsData);
 
-      // Store latest five analyses
+      // Store all records for charts
+      setAllAnalyses(analysesData);
+
+      // Store latest five records
       setRecentAnalyses(
         analysesData.slice(0, 5)
       );
@@ -93,7 +109,6 @@ function Dashboard() {
   };
 
 
-  // Fetch data when Dashboard opens
   useEffect(() => {
 
     fetchDashboardData();
@@ -102,7 +117,7 @@ function Dashboard() {
 
 
   // ==========================================
-  // HANDLE LOGOUT
+  // 3. HANDLE LOGOUT
   // ==========================================
 
   const handleLogout = async () => {
@@ -112,6 +127,7 @@ function Dashboard() {
     try {
 
       setLoggingOut(true);
+
       setLogoutError("");
 
       const { error } = await supabase.auth.signOut();
@@ -140,22 +156,67 @@ function Dashboard() {
 
 
   // ==========================================
-  // FORMAT DATE
+  // 4. FORMAT DATE
   // ==========================================
 
   const formatDate = (date) => {
 
     return new Date(date).toLocaleDateString("en-IN", {
+
       day: "numeric",
+
       month: "short",
+
       year: "numeric"
+
     });
 
   };
 
 
   // ==========================================
-  // RISK STYLING
+  // 5. GET ANALYSIS TYPE
+  // ==========================================
+
+  const getAnalysisLabel = (item) => {
+
+    if (
+      item.analysis_type === "hybrid" &&
+      item.is_demo === false
+    ) {
+
+      return "Hybrid AI Analysis";
+
+    }
+
+    if (
+      item.analysis_type === "keyword_fallback" &&
+      item.is_demo === true
+    ) {
+
+      return "Keyword Fallback";
+
+    }
+
+    if (
+      item.is_demo === true &&
+      (
+        !item.analysis_type ||
+        item.analysis_type === "keyword"
+      )
+    ) {
+
+      return "Keyword Demo Analysis";
+
+    }
+
+    return "Keyword / Other Analysis";
+
+  };
+
+
+  // ==========================================
+  // 6. RISK STYLING
   // ==========================================
 
   const getRiskStyle = (riskLevel) => {
@@ -163,9 +224,13 @@ function Dashboard() {
     if (riskLevel === "Low Risk") {
 
       return {
+
         text: "text-green-400",
+
         badge: "bg-green-500/10 border-green-500/30",
+
         progress: "bg-green-500"
+
       };
 
     }
@@ -173,72 +238,163 @@ function Dashboard() {
     if (riskLevel === "Medium Risk") {
 
       return {
+
         text: "text-yellow-400",
+
         badge: "bg-yellow-500/10 border-yellow-500/30",
+
         progress: "bg-yellow-500"
+
+      };
+
+    }
+
+    if (riskLevel === "High Risk") {
+
+      return {
+
+        text: "text-red-400",
+
+        badge: "bg-red-500/10 border-red-500/30",
+
+        progress: "bg-red-500"
+
       };
 
     }
 
     return {
-      text: "text-red-400",
-      badge: "bg-red-500/10 border-red-500/30",
-      progress: "bg-red-500"
+
+      text: "text-slate-400",
+
+      badge: "bg-slate-500/10 border-slate-500/30",
+
+      progress: "bg-slate-500"
+
     };
 
   };
 
 
   // ==========================================
-  // STATISTICS CARDS
+  // 7. STATISTICS CARDS
   // ==========================================
 
   const statCards = [
 
     {
+
       title: "Total Analyzed",
+
       value: stats.total,
+
       icon: ClipboardList,
+
       color: "text-blue-400",
-      background: "bg-blue-500/10"
+
+      background: "bg-blue-500/10",
+
+      description: "All saved job analyses"
+
     },
 
     {
+
       title: "Low Risk",
+
       value: stats.lowRisk,
+
       icon: ShieldCheck,
+
       color: "text-green-400",
-      background: "bg-green-500/10"
+
+      background: "bg-green-500/10",
+
+      description: "Lower detected fraud risk"
+
     },
 
     {
+
       title: "Medium Risk",
+
       value: stats.mediumRisk,
+
       icon: AlertTriangle,
+
       color: "text-yellow-400",
-      background: "bg-yellow-500/10"
+
+      background: "bg-yellow-500/10",
+
+      description: "Requires additional verification"
+
     },
 
     {
+
       title: "High Risk",
+
       value: stats.highRisk,
+
       icon: ShieldAlert,
+
       color: "text-red-400",
-      background: "bg-red-500/10"
+
+      background: "bg-red-500/10",
+
+      description: "Strong detected fraud indicators"
+
+    },
+
+    {
+
+      title: "Average Risk Score",
+
+      value: stats.averageRiskScore === null
+        ? "N/A"
+        : `${stats.averageRiskScore}/100`,
+
+      icon: Activity,
+
+      color: "text-purple-400",
+
+      background: "bg-purple-500/10",
+
+      description: "Average score across saved analyses"
+
+    },
+
+    {
+
+      title: "High Risk Percentage",
+
+      value: `${stats.highRiskPercentage}%`,
+
+      icon: ChartPie,
+
+      color: "text-orange-400",
+
+      background: "bg-orange-500/10",
+
+      description: "Share of analyses classified as high risk"
+
     }
 
   ];
 
 
   // ==========================================
-  // USER INTERFACE
+  // 8. USER INTERFACE
   // ==========================================
 
   return (
 
     <div className="min-h-screen bg-slate-950 text-white">
 
-      {/* Navbar */}
+
+      {/* ======================================
+          NAVBAR
+      ====================================== */}
 
       <nav className="border-b border-slate-800">
 
@@ -262,8 +418,6 @@ function Dashboard() {
           </Link>
 
 
-          {/* Navigation Links */}
-
           <div className="flex flex-wrap items-center gap-5">
 
             <Link
@@ -273,9 +427,11 @@ function Dashboard() {
             >
 
               <LayoutDashboard size={18} />
+
               Dashboard
 
             </Link>
+
 
             <Link
               to="/analyze"
@@ -285,9 +441,11 @@ function Dashboard() {
             >
 
               <ScanSearch size={18} />
+
               Analyze
 
             </Link>
+
 
             <Link
               to="/history"
@@ -297,9 +455,11 @@ function Dashboard() {
             >
 
               <HistoryIcon size={18} />
+
               History
 
             </Link>
+
 
             <button
               type="button"
@@ -337,7 +497,9 @@ function Dashboard() {
       </nav>
 
 
-      {/* Main Content */}
+      {/* ======================================
+          MAIN CONTENT
+      ====================================== */}
 
       <main className="max-w-7xl mx-auto px-6 py-12">
 
@@ -354,6 +516,7 @@ function Dashboard() {
                             text-blue-400">
 
               <LayoutDashboard size={22} />
+
               Your Safety Dashboard
 
             </div>
@@ -368,7 +531,7 @@ function Dashboard() {
             <p className="mt-3 text-slate-400">
 
               Analyze job postings and track potential
-              fraud indicators.
+              fraud indicators with hybrid AI insights.
 
             </p>
 
@@ -413,7 +576,9 @@ function Dashboard() {
         </div>
 
 
-        {/* Error Messages */}
+        {/* ======================================
+            ERROR MESSAGES
+        ====================================== */}
 
         {(error || logoutError) && (
 
@@ -453,60 +618,121 @@ function Dashboard() {
         )}
 
 
-        {/* Statistics Cards */}
+        {/* ======================================
+            STATISTICS SECTION
+        ====================================== */}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2
-                        lg:grid-cols-4 gap-5 mb-10">
+        <section className="mb-10">
 
-          {statCards.map((stat) => {
+          <div className="mb-5">
 
-            const Icon = stat.icon;
+            <h2 className="text-2xl font-bold">
 
-            return (
+              Analysis Overview
 
-              <div
-                key={stat.title}
-                className="bg-slate-900 border
-                           border-slate-800 rounded-2xl
-                           p-6 hover:border-slate-600
-                           transition"
-              >
+            </h2>
 
-                <div className={`w-12 h-12 rounded-xl
-                                 flex items-center
-                                 justify-center
-                                 ${stat.background}`}>
+            <p className="mt-2 text-sm text-slate-400">
 
-                  <Icon
-                    size={24}
-                    className={stat.color}
-                  />
+              Statistics from your saved job assessments.
+
+            </p>
+
+          </div>
+
+
+          <div className="grid grid-cols-1 sm:grid-cols-2
+                          lg:grid-cols-3 gap-5">
+
+            {statCards.map((stat) => {
+
+              const Icon = stat.icon;
+
+              return (
+
+                <div
+                  key={stat.title}
+                  className="bg-slate-900 border
+                             border-slate-800 rounded-2xl
+                             p-6 hover:border-slate-600
+                             transition"
+                >
+
+                  <div className={`w-12 h-12 rounded-xl
+                                   flex items-center
+                                   justify-center
+                                   ${stat.background}`}>
+
+                    <Icon
+                      size={24}
+                      className={stat.color}
+                    />
+
+                  </div>
+
+                  <h2 className={`mt-5 text-3xl
+                                  font-bold ${stat.color}`}>
+
+                    {loading || error ? "—" : stat.value}
+
+                  </h2>
+
+                  <p className="mt-2 font-medium
+                                text-slate-300">
+
+                    {stat.title}
+
+                  </p>
+
+                  <p className="mt-2 text-xs
+                                text-slate-500">
+
+                    {stat.description}
+
+                  </p>
 
                 </div>
 
-                <h2 className={`mt-5 text-3xl
-                                font-bold ${stat.color}`}>
+              );
 
-                  {loading || error ? "—" : stat.value}
+            })}
 
-                </h2>
+          </div>
 
-                <p className="mt-2 text-slate-400">
-
-                  {stat.title}
-
-                </p>
-
-              </div>
-
-            );
-
-          })}
-
-        </div>
+        </section>
 
 
-        {/* Quick Actions */}
+        {/* ======================================
+            DASHBOARD CHARTS - TASK 2
+        ====================================== */}
+
+        {!loading && !error && (
+
+          <DashboardCharts
+
+            stats={stats}
+
+            analyses={allAnalyses}
+
+          />
+
+        )}
+
+
+        {/* ======================================
+            AI ANALYSIS INSIGHTS - TASK 3
+        ====================================== */}
+
+        {!loading && !error && (
+
+          <AIInsights stats={stats} />
+
+        )}
+
+
+        {/* ======================================
+            QUICK ACTIONS
+        ====================================== */}
 
         <section className="mb-10">
 
@@ -622,7 +848,9 @@ function Dashboard() {
         </section>
 
 
-        {/* Recent Analyses */}
+        {/* ======================================
+            RECENT ANALYSES
+        ====================================== */}
 
         <section className="bg-slate-900 border
                             border-slate-800
@@ -663,13 +891,9 @@ function Dashboard() {
           </div>
 
 
-          {/* Recent Records */}
-
           <div className="mt-8 space-y-4">
 
             {loading ? (
-
-              /* Loading State */
 
               <div
                 role="status"
@@ -704,7 +928,9 @@ function Dashboard() {
 
               recentAnalyses.map((item) => {
 
-                const style = getRiskStyle(item.risk_level);
+                const style = getRiskStyle(
+                  item.risk_level
+                );
 
                 return (
 
@@ -721,6 +947,7 @@ function Dashboard() {
                                     sm:flex-row
                                     sm:items-center
                                     justify-between gap-4">
+
 
                       {/* Job Information */}
 
@@ -769,16 +996,12 @@ function Dashboard() {
 
                           </p>
 
-                          {item.is_demo && (
+                          <p className="mt-2 text-xs
+                                        text-blue-400">
 
-                            <p className="mt-2 text-xs
-                                          text-blue-400">
+                            {getAnalysisLabel(item)}
 
-                              Demo Analysis
-
-                            </p>
-
-                          )}
+                          </p>
 
                         </div>
 
@@ -792,7 +1015,7 @@ function Dashboard() {
                         <h3 className={`text-2xl font-bold
                                         ${style.text}`}>
 
-                          {item.risk_score}%
+                          {item.risk_score}/100
 
                         </h3>
 
@@ -836,8 +1059,6 @@ function Dashboard() {
               })
 
             ) : (
-
-              /* Empty State */
 
               <div className="flex flex-col items-center
                               justify-center text-center
@@ -890,7 +1111,9 @@ function Dashboard() {
         </section>
 
 
-        {/* Safety Information */}
+        {/* ======================================
+            SAFETY INFORMATION
+        ====================================== */}
 
         <section className="mt-8 bg-blue-500/10
                             border border-blue-500/20
@@ -921,9 +1144,17 @@ function Dashboard() {
 
               <p className="mt-2 text-sm text-slate-400">
 
-                JobShield currently uses demo keyword-based
-                fraud detection. Always verify companies
-                independently before applying.
+                JobShield uses hybrid AI and keyword-based
+                fraud detection, with keyword fallback
+                when AI is unavailable.
+
+              </p>
+
+              <p className="mt-2 text-sm text-slate-400">
+
+                Risk scores are automated assessments,
+                not verified probabilities of fraud.
+                Always verify job offers independently.
 
               </p>
 

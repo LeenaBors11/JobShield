@@ -1,4 +1,3 @@
-
 import { supabase } from "../lib/supabase";
 
 
@@ -22,12 +21,11 @@ async function getCurrentUser() {
   }
 
   return user;
-
 }
 
 
 // ==========================================
-// 2. SAVE JOB ANALYSIS
+// 2. SAVE JOB ANALYSIS (LEGACY DEMO ONLY)
 // ==========================================
 
 export async function saveAnalysis(formData, result) {
@@ -67,7 +65,6 @@ export async function saveAnalysis(formData, result) {
   }
 
   return data;
-
 }
 
 
@@ -79,18 +76,38 @@ export async function getAnalyses() {
 
   const user = await getCurrentUser();
 
-  const { data, error } = await supabase
-    .from("job_analyses")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+  const analyses = [];
 
-  if (error) {
-    throw error;
+  const pageSize = 500;
+
+  let from = 0;
+
+  while (true) {
+
+    const { data, error } = await supabase
+      .from("job_analyses")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      throw error;
+    }
+
+    const records = data || [];
+
+    analyses.push(...records);
+
+    if (records.length < pageSize) {
+      break;
+    }
+
+    from += records.length;
   }
 
-  return data || [];
-
+  return analyses;
 }
 
 
@@ -121,61 +138,137 @@ export async function deleteAnalysis(analysisId) {
   }
 
   return data;
-
 }
 
 
 // ==========================================
-// 5. GET DASHBOARD STATISTICS
+// 5. CALCULATE DASHBOARD STATISTICS
+// ==========================================
+
+export function calculateAnalysisStats(analyses = []) {
+
+  const total = analyses.length;
+
+  const lowRisk = analyses.filter(
+    item => item.risk_level === "Low Risk"
+  ).length;
+
+  const mediumRisk = analyses.filter(
+    item => item.risk_level === "Medium Risk"
+  ).length;
+
+  const highRisk = analyses.filter(
+    item => item.risk_level === "High Risk"
+  ).length;
+
+
+  // Calculate average risk score
+
+  const validScores = analyses
+    .filter(item =>
+      item.risk_score !== null &&
+      item.risk_score !== undefined &&
+      item.risk_score !== ""
+    )
+    .map(item => Number(item.risk_score))
+    .filter(score =>
+      Number.isFinite(score) &&
+      score >= 0 &&
+      score <= 100
+    );
+
+  const totalRiskScore = validScores.reduce(
+    (sum, score) => sum + score,
+    0
+  );
+
+  const averageRiskScore = validScores.length > 0
+    ? Number(
+        (totalRiskScore / validScores.length).toFixed(1)
+      )
+    : null;
+
+
+  // Calculate high-risk percentage
+
+  const highRiskPercentage = total > 0
+    ? Number(
+        ((highRisk / total) * 100).toFixed(1)
+      )
+    : 0;
+
+
+  // Calculate hybrid AI analyses
+
+  const hybridCount = analyses.filter(
+    item =>
+      item.analysis_type === "hybrid" &&
+      item.is_demo === false
+  ).length;
+
+
+  // Calculate keyword fallback analyses
+
+  const fallbackCount = analyses.filter(
+    item =>
+      item.analysis_type === "keyword_fallback" &&
+      item.is_demo === true
+  ).length;
+
+
+  // Calculate previous demo analyses
+
+  const demoCount = analyses.filter(
+    item =>
+      item.is_demo === true &&
+      (
+        !item.analysis_type ||
+        item.analysis_type === "keyword"
+      )
+  ).length;
+
+
+  // Other or unrecognized analysis types
+
+  const otherCount = total -
+    hybridCount -
+    fallbackCount -
+    demoCount;
+
+
+  return {
+
+    total,
+
+    lowRisk,
+
+    mediumRisk,
+
+    highRisk,
+
+    averageRiskScore,
+
+    highRiskPercentage,
+
+    hybridCount,
+
+    fallbackCount,
+
+    demoCount,
+
+    otherCount
+
+  };
+}
+
+
+// ==========================================
+// 6. GET DASHBOARD STATISTICS
 // ==========================================
 
 export async function getAnalysisStats() {
 
-  const user = await getCurrentUser();
+  const analyses = await getAnalyses();
 
-  const countAnalyses = (riskLevel) => {
-
-    let query = supabase
-      .from("job_analyses")
-      .select("id", {
-        count: "exact",
-        head: true
-      })
-      .eq("user_id", user.id);
-
-    if (riskLevel) {
-      query = query.eq("risk_level", riskLevel);
-    }
-
-    return query;
-
-  };
-
-  const results = await Promise.all([
-    countAnalyses(),
-    countAnalyses("Low Risk"),
-    countAnalyses("Medium Risk"),
-    countAnalyses("High Risk")
-  ]);
-
-  for (const result of results) {
-
-    if (result.error) {
-      throw result.error;
-    }
-
-  }
-
-  return {
-
-    total: results[0].count ?? 0,
-
-    lowRisk: results[1].count ?? 0,
-
-    mediumRisk: results[2].count ?? 0,
-
-    highRisk: results[3].count ?? 0
-
-  };
-
+  return calculateAnalysisStats(analyses);
 }

@@ -91,3 +91,37 @@ Always verify the company independently before applying.
 ### Limitations
 
 Risk scores are heuristic assessments, not verified probabilities of fraud. The AI model processes up to 512 tokens per prediction. Users should independently verify job offers before sharing sensitive information or making payments.
+
+
+## Day 10 & 11 – Dashboard and Reporting Enhancements
+
+### Features Implemented
+
+- Enhanced dashboard statistics
+- Average risk score calculation
+- High-risk percentage calculation
+- Interactive charts using Recharts
+- Risk distribution visualization
+- Seven-day analysis trends
+- AI analysis insights
+- Advanced History page filters
+- Search by job title and company name
+- Filter by risk level, analysis method and date range
+- PDF report generation using jsPDF
+- Downloadable individual job analysis reports
+
+### PDF Report Features
+
+- Job and company information
+- Fraud risk assessment
+- Keyword and AI scores
+- AI prediction details
+- Detected fraud indicators
+- Safety recommendations
+- Automatic page breaks and page numbering
+- Job fraud assessment disclaimer
+
+### Technologies Added
+
+- Recharts – Dashboard data visualization
+- jsPDF – Client-side PDF report generation
