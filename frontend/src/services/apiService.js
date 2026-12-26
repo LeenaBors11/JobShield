@@ -5,25 +5,33 @@ import {
   handleApiError,
 } from "../utils/apiError";
 
+
 // Backend API URL
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
+
 // Reusable API request function
 async function apiRequest(endpoint, options = {}) {
   let response;
 
-  // Send HTTP request
   try {
     response = await fetch(
       `${API_BASE_URL}${endpoint}`,
       options
     );
-  } catch {
+  } catch (error) {
+
+    if (error.name === "AbortError") {
+      throw new ApiError(
+        "The request was cancelled or timed out."
+      );
+    }
+
     throw new ApiError(
-      "Unable to connect to the backend. Please check your connection and try again."
+      "Unable to connect to the backend. Please make sure the backend server is running."
     );
   }
 
@@ -46,6 +54,7 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
+
 // Check backend health
 export async function checkBackendHealth() {
   return await apiRequest("/health", {
@@ -53,12 +62,19 @@ export async function checkBackendHealth() {
   });
 }
 
+
 // Analyze job using JWT authentication
 export async function analyzeJob(formData) {
-  // Retrieve current user's access token
+
   const accessToken = await getAccessToken();
 
-  // Prepare job details
+  if (!accessToken) {
+    throw new ApiError(
+      "Please log in to continue.",
+      401
+    );
+  }
+
   const payload = {
     jobTitle: formData.jobTitle.trim(),
     companyName: formData.companyName.trim(),
@@ -66,7 +82,6 @@ export async function analyzeJob(formData) {
     jobDescription: formData.jobDescription.trim(),
   };
 
-  // Send authenticated analysis request
   return await apiRequest("/api/analyze", {
     method: "POST",
 

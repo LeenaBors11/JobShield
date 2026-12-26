@@ -24,48 +24,7 @@ async function getCurrentUser() {
 }
 
 
-// ==========================================
-// 2. SAVE JOB ANALYSIS (LEGACY DEMO ONLY)
-// ==========================================
 
-export async function saveAnalysis(formData, result) {
-
-  const user = await getCurrentUser();
-
-  const { data, error } = await supabase
-    .from("job_analyses")
-    .insert({
-
-      user_id: user.id,
-
-      job_title: formData.jobTitle.trim(),
-
-      company_name: formData.companyName.trim(),
-
-      job_url: formData.jobUrl?.trim() || null,
-
-      job_description: formData.jobDescription.trim(),
-
-      risk_score: result.score,
-
-      risk_level: result.riskLevel,
-
-      indicators: result.indicators,
-
-      recommendations: result.recommendations,
-
-      is_demo: true
-
-    })
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
 
 
 // ==========================================

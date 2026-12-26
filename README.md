@@ -125,3 +125,14 @@ Risk scores are heuristic assessments, not verified probabilities of fraud. The 
 
 - Recharts – Dashboard data visualization
 - jsPDF – Client-side PDF report generation
+## Day 12 – Security, Performance and Responsive UI
+
+- Strengthened Supabase RLS policies.
+- Implemented API rate limiting.
+- Improved backend input validation and request size limits.
+- Improved application security.
+- Added reusable loading and error components.
+- Implemented React lazy loading and code splitting.
+- Improved mobile responsiveness.
+- Optimized Home, Analyze Job, Dashboard and History pages.
+- Generated and previewed the production build.

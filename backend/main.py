@@ -7,6 +7,8 @@ from core.logging_config import logger
 from core.auth import get_current_user
 
 from middleware.request_logger import log_requests
+from middleware.request_size import RequestSizeMiddleware
+
 from routes.analysis import router as analysis_router
 
 
@@ -21,6 +23,13 @@ app = FastAPI(
 
 # Request logging middleware
 app.middleware("http")(log_requests)
+
+
+# Request size middleware
+app.add_middleware(
+    RequestSizeMiddleware,
+    max_size=128 * 1024
+)
 
 
 # Configure CORS

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 
 import {
   BrowserRouter,
@@ -6,14 +7,23 @@ import {
 } from "react-router-dom";
 
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import AnalyzeJob from "./pages/AnalyzeJob";
-import Dashboard from "./pages/Dashboard";
-import History from "./pages/History";
 
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import PageLoader from "./components/PageLoader";
+
+
+// Lazy-loaded pages
+const Login = lazy(() => import("./pages/Login"));
+
+const Register = lazy(() => import("./pages/Register"));
+
+const AnalyzeJob = lazy(() => import("./pages/AnalyzeJob"));
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+
+const History = lazy(() => import("./pages/History"));
+
 
 function App() {
   return (
@@ -22,46 +32,51 @@ function App() {
 
       <AuthProvider>
 
-        <Routes>
+        <Suspense fallback={<PageLoader />}>
 
-          {/* Public Routes */}
+          <Routes>
 
-          <Route path="/" element={<Home />} />
+            {/* Public Routes */}
 
-          <Route path="/login" element={<Login />} />
+            <Route path="/" element={<Home />} />
 
-          <Route path="/register" element={<Register />} />
+            <Route path="/login" element={<Login />} />
 
-          {/* Protected Routes */}
+            <Route path="/register" element={<Register />} />
 
-          <Route
-            path="/analyze"
-            element={
-              <ProtectedRoute>
-                <AnalyzeJob />
-              </ProtectedRoute>
-            }
-          />
 
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
+            {/* Protected Routes */}
 
-          <Route
-            path="/history"
-            element={
-              <ProtectedRoute>
-                <History />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/analyze"
+              element={
+                <ProtectedRoute>
+                  <AnalyzeJob />
+                </ProtectedRoute>
+              }
+            />
 
-        </Routes>
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <History />
+                </ProtectedRoute>
+              }
+            />
+
+          </Routes>
+
+        </Suspense>
 
       </AuthProvider>
 
@@ -71,6 +86,3 @@ function App() {
 }
 
 export default App;
-
-
-

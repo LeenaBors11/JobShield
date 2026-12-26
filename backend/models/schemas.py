@@ -1,45 +1,99 @@
+from typing import Literal, List
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
-from typing import Optional, List, Literal
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    field_validator,
+    HttpUrl,
+    TypeAdapter
+)
 
 
-# Request model
+# ==========================================
+# 1. JOB ANALYSIS REQUEST
+# ==========================================
+
 class JobAnalysisRequest(BaseModel):
 
-    jobTitle: str = Field(..., min_length=3)
-
-    companyName: str = Field(..., min_length=2)
-
-    jobUrl: Optional[HttpUrl] = None
-
-    jobDescription: str = Field(..., min_length=50)
-
-    @field_validator(
-        "jobTitle",
-        "companyName",
-        "jobDescription",
-        mode="before"
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        extra="forbid",
+        strict=True
     )
-    @classmethod
-    def strip_whitespace(cls, value):
-        if isinstance(value, str):
-            return value.strip()
-        return value
+
+    jobTitle: str = Field(
+        ...,
+        min_length=3,
+        max_length=150
+    )
+
+    companyName: str = Field(
+        ...,
+        min_length=2,
+        max_length=150
+    )
+
+    jobUrl: str | None = Field(
+        default=None,
+        max_length=2048
+    )
+
+    jobDescription: str = Field(
+        ...,
+        min_length=50,
+        max_length=10000
+    )
+
+
+    # Validate optional job URL
 
     @field_validator("jobUrl", mode="before")
     @classmethod
     def validate_job_url(cls, value):
-        if isinstance(value, str):
-            value = value.strip()
-            if not value:
-                return None
+
+        if value is None:
+            return None
+
+        if not isinstance(value, str):
+            raise ValueError(
+                "Job URL must be a string."
+            )
+
+        value = value.strip()
+
+        if not value:
+            return None
+
+        if len(value) > 2048:
+            raise ValueError(
+                "Job URL is too long."
+            )
+
+        try:
+
+            TypeAdapter(HttpUrl).validate_python(value)
+
+        except ValueError:
+
+            raise ValueError(
+                "Enter a valid HTTP or HTTPS job URL."
+            )
+
         return value
 
 
-# Response model
+# ==========================================
+# 2. JOB ANALYSIS RESPONSE
+# ==========================================
+
 class JobAnalysisResponse(BaseModel):
 
-    score: int = Field(..., ge=0, le=100)
+    score: int = Field(
+        ...,
+        ge=0,
+        le=100
+    )
 
     riskLevel: Literal[
         "Low Risk",
