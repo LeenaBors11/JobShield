@@ -59,7 +59,10 @@ class Settings:
     SUPABASE_PUBLISHABLE_KEY = os.getenv(
         "SUPABASE_PUBLISHABLE_KEY", ""
     )
-    SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
+
+    SUPABASE_SECRET_KEY = os.getenv(
+        "SUPABASE_SECRET_KEY", ""
+    )
 
     # Hugging Face configuration
     HF_TOKEN = os.getenv(
@@ -69,6 +72,11 @@ class Settings:
     HF_MODEL_ID = os.getenv(
         "HF_MODEL_ID", ""
     )
+
+    # AI model download configuration
+    HF_LOCAL_FILES_ONLY = os.getenv(
+        "HF_LOCAL_FILES_ONLY", "True"
+    ).strip().lower() in ("true", "1", "yes")
 
 
 # Create a shared settings object

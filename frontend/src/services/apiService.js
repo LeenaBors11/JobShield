@@ -1,3 +1,4 @@
+
 import { getAccessToken } from "./authService";
 
 import {
@@ -57,6 +58,14 @@ export async function checkBackendHealth() {
 export async function analyzeJob(formData) {
   // Retrieve current user's access token
   const accessToken = await getAccessToken();
+
+  // Verify authentication token
+  if (!accessToken) {
+    throw new ApiError(
+      "Your session has expired. Please log in again.",
+      401
+    );
+  }
 
   // Prepare job details
   const payload = {

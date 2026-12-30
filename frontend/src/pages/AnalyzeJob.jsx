@@ -1,7 +1,9 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import RiskResult from "../components/RiskResult";
+import ErrorAlert from "../components/ErrorAlert";
 import { analyzeJob } from "../services/apiService";
 
 import {
@@ -286,18 +288,12 @@ function AnalyzeJob() {
 
             {/* API Error Message */}
             {apiError && (
-
-              <div
-                role="alert"
-                className="mt-6 bg-red-500/10
-                           border border-red-500/30
-                           text-red-400 rounded-lg p-4
-                           flex items-start gap-2 text-sm"
-              >
-                <AlertCircle size={20} className="shrink-0" />
-                {apiError}
+              <div className="mt-6">
+                <ErrorAlert
+                  message={apiError}
+                  onClose={() => setApiError("")}
+                />
               </div>
-
             )}
 
             {/* Job Analysis Form */}

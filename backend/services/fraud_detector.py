@@ -27,6 +27,9 @@ def normalize_text(text):
 
 SAFE_PHRASES = [
 
+     # Handle combined negative payment phrases
+    r"\bno\s+(?:(?:registration|application|processing|joining|training|recruitment|verification|equipment)\s+fees?|upfront\s+payment|security\s+deposit|refundable\s+deposit)(?:\s*(?:,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+)(?:(?:registration|application|processing|joining|training|recruitment|verification|equipment)\s+fees?|upfront\s+payment|security\s+deposit|refundable\s+deposit))+\s+(?:is|are)\s+required\b",
+
     r"\bno\s+(?:registration|application|processing|joining|training|recruitment|verification|equipment)\s+fees?(?:\s+(?:is|are))?(?:\s+required)?\b",
 
     r"\bno\s+(?:upfront\s+payment|security\s+deposit|refundable\s+deposit)(?:\s+required)?\b",
