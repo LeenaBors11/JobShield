@@ -108,7 +108,7 @@ class HuggingFaceService:
 
                     trust_remote_code=False,
 
-                    local_files_only=True
+                    local_files_only=settings.HF_LOCAL_FILES_ONLY
                 )
 
                 model = (
@@ -121,7 +121,7 @@ class HuggingFaceService:
 
                         use_safetensors=True,
 
-                        local_files_only=True
+                        local_files_only=settings.HF_LOCAL_FILES_ONLY
                     )
                 )
 
