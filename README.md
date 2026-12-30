@@ -1,127 +1,280 @@
-## Backend Security and API Improvements
+# 🛡️ JobShield — AI-Powered Job Fraud Detection
 
-- Supabase JWT-based authentication.
-- Protected FastAPI job analysis endpoint.
-- Automatic access token retrieval from the frontend.
-- Global backend exception handling.
-- Centralized frontend API error handling.
-- Environment-based application configuration.
-- API request logging with unique request IDs and processing times.
-- Rotating log files.
-- Backend connection failure handling and recovery.
+JobShield is a full-stack web application designed to help job seekers identify potentially fraudulent job postings using AI-powered classification and keyword-based risk analysis.
 
-### API Endpoints
+## 🌐 Live Demo
 
-| Method | Endpoint | Authentication |
-|---|---|---|
-| GET | `/` | Public |
-| GET | `/health` | Public |
-| POST | `/api/analyze` | JWT required |
+- Frontend: https://jobshield-frontend-y4sh.onrender.com
+- Backend: https://jobshield-emp3.onrender.com
+- API Documentation: https://jobshield-emp3.onrender.com/docs
 
-### Current Development Status
+## 🎯 Project Objective
 
-JobShield currently uses a simulated keyword-based fraud detection system. Pretrained AI model integration is planned for the next development phase.
+To help job seekers identify suspicious job postings, recognize potential fraud indicators, and make more informed decisions before applying for jobs.
 
-## Day 8 - Hybrid AI Fraud Detection
+## ✨ Features
 
-### Completed Features
-
-- Hugging Face pretrained model integration
-- DistilBERT-based scam detection
-- Hybrid AI and keyword-based fraud detection
-- Keyword and AI score breakdown
-- AI prediction and model confidence display
+- User registration and authentication
+- Job posting fraud detection
+- Hybrid AI and keyword-based analysis
+- Fraud risk score from 0 to 100
+- Low, Medium and High risk classification
+- Fraud indicators and safety recommendations
+- AI model prediction and confidence scores
 - Keyword-based fallback when AI is unavailable
-- Secure backend database saving
-- Duplicate record prevention
-- Updated RiskResult component
-- Updated Analysis History page
-- Support for previous demo records
-- API authentication and Supabase RLS protection
+- Personal analysis history
+- Search and filter functionality
+- Interactive dashboard and charts
+- PDF report generation
+- Responsive user interface
+- Protected routes and authenticated APIs
+- API rate limiting and input validation
+- Centralized error handling and logging
 
-### AI Model
+## 🛠️ Technology Stack
 
-- Model: rehan-ml/scamshield-scam-detector
-- Architecture: DistilBERT
-- Framework: Hugging Face Transformers
-- Runtime: PyTorch CPU
+### Frontend
 
-### Disclaimer
+- React.js
+- Vite
+- JavaScript
+- Tailwind CSS
+- React Router
+- Lucide React
+- Recharts
+- jsPDF
 
-JobShield provides automated job fraud risk assessments.
-A low risk score does not guarantee that a job is genuine.
-Always verify the company independently before applying.
+### Backend
 
-## Day 9 – Improved Hybrid Fraud Detection
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
+- HTTPX
 
-### Completed Features
+### Database and Authentication
 
-- Enhanced keyword-based fraud detection with 11 fraud categories.
-- Regular expression-based keyword matching.
-- Text normalization and common negative phrase handling.
-- Duplicate keyword scoring prevention.
-- Improved hybrid AI and keyword scoring.
-- Critical fraud indicator protection.
-- Agreement-based risk score adjustment.
-- AI response and score validation.
-- Custom AI exception handling.
-- Automatic keyword-based fallback.
-- 60-second model loading retry cooldown.
-- Thread-safe model loading and prediction.
-- Improved backend logging.
+- Supabase
+- PostgreSQL
+- Row Level Security
+- Supabase Authentication
 
-### Hybrid Scoring Strategy
+### Artificial Intelligence
 
-- AI score weight: 60%.
-- Keyword score weight: 40%.
-- Final score cannot fall below the keyword score.
-- Critical fraud indicators maintain a minimum score of 70.
-- Agreement bonus of 10 points when both scores are at least 60.
-- Maximum risk score: 100.
+- Hugging Face Transformers
+- PyTorch
+- Pretrained DistilBERT classification model
+- Keyword-based fraud detection
 
-### Testing Results
+Model: rehan-ml/scamshield-scam-detector
 
-- Keyword detection: 8/8 tests passed.
-- Hybrid scoring: 5/5 tests passed.
-- AI fallback test: Passed.
-- Frontend and backend integration: Passed.
-- Supabase database verification: Passed.
-- Analysis History verification: Passed.
+### Development and Deployment
 
-### Limitations
+- Git
+- GitHub
+- Jira
+- VS Code
+- Render
 
-Risk scores are heuristic assessments, not verified probabilities of fraud. The AI model processes up to 512 tokens per prediction. Users should independently verify job offers before sharing sensitive information or making payments.
+## 🏗️ System Architecture
 
+```mermaid
+flowchart TD
+    A[User] --> B[React Frontend]
+    B --> C[Supabase Authentication]
+    B --> D[FastAPI Backend]
+    D --> C
+    D --> E[Keyword Detection]
+    D --> F[Hugging Face AI Model]
+    E --> G[Hybrid Risk Analysis]
+    F --> G
+    G --> H[Supabase Database]
+    G --> B
+    H --> B
+    B --> I[Dashboard and PDF Reports]
+```
 
-## Day 10 & 11 – Dashboard and Reporting Enhancements
+## ⚙️ How It Works
 
-### Features Implemented
+1. The user registers or logs into JobShield.
+2. The user enters job posting details.
+3. The frontend sends an authenticated request to FastAPI.
+4. The keyword detector identifies suspicious patterns.
+5. The pretrained AI model classifies the job description.
+6. The hybrid detector calculates the final risk score.
+7. The application displays risk indicators and recommendations.
+8. The analysis is saved in Supabase.
+9. Users can view their history, dashboard and download reports.
 
-- Enhanced dashboard statistics
-- Average risk score calculation
-- High-risk percentage calculation
-- Interactive charts using Recharts
-- Risk distribution visualization
-- Seven-day analysis trends
-- AI analysis insights
-- Advanced History page filters
-- Search by job title and company name
-- Filter by risk level, analysis method and date range
-- PDF report generation using jsPDF
-- Downloadable individual job analysis reports
+## 📊 Risk Classification
 
-### PDF Report Features
+| Risk Score | Risk Level |
+|------------|------------|
+| 0–30 | Low Risk |
+| 31–69 | Medium Risk |
+| 70–100 | High Risk |
 
-- Job and company information
-- Fraud risk assessment
-- Keyword and AI scores
-- AI prediction details
-- Detected fraud indicators
-- Safety recommendations
-- Automatic page breaks and page numbering
-- Job fraud assessment disclaimer
+## 📁 Project Structure
 
-### Technologies Added
+```text
+JobShield/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── .env.example
+│   └── package.json
+├── backend/
+│   ├── core/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── tests/
+│   ├── main.py
+│   ├── .env.example
+│   └── requirements.txt
+└── README.md
+```
 
-- Recharts – Dashboard data visualization
-- jsPDF – Client-side PDF report generation
+## 🚀 Local Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/LeenaBors11/JobShield.git
+cd JobShield
+```
+
+### 2. Configure the frontend
+
+```bash
+cd frontend
+npm install
+```
+
+Create a `.env.local` file using `.env.example`.
+
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+### 3. Configure the backend
+
+Open another terminal from the project root.
+
+```bash
+cd backend
+python -m venv venv
+```
+
+Activate the virtual environment on Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Create a `.env` file using `.env.example` and configure the required Supabase and Hugging Face settings.
+
+Ensure the pretrained model is available locally or enable model downloading through the supported configuration.
+
+Start the backend:
+
+```bash
+python -m uvicorn main:app --reload
+```
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | / | API welcome message |
+| GET | /health | Backend health check |
+| POST | /api/analyze | Authenticated job fraud analysis |
+| GET | /docs | Interactive API documentation |
+
+## 🔒 Security
+
+- Supabase authentication
+- Bearer token verification
+- Row Level Security
+- Protected frontend routes
+- API rate limiting
+- Request validation
+- Environment variable management
+- Configured CORS origins
+- Centralized exception handling
+
+## 🧪 Testing
+
+- Authentication testing
+- API endpoint testing
+- Input validation testing
+- Keyword detection testing
+- AI model testing
+- Hybrid analysis testing
+- Fallback mechanism testing
+- Dashboard and history testing
+- PDF report testing
+- Production deployment testing
+
+## ☁️ Deployment
+
+The frontend is deployed as a Render Static Site.
+
+The FastAPI backend is deployed as a Render Web Service.
+
+Supabase provides cloud database and authentication services.
+
+The free backend instance may experience cold-start delays and resource limitations.
+
+## ⚠️ Disclaimer
+
+JobShield provides an automated risk assessment and does not guarantee that a job posting is genuine or fraudulent.
+
+Risk scores and AI confidence values should not be interpreted as verified fraud probabilities.
+
+Users should independently verify companies, recruiters and job offers before sharing personal information or making payments.
+
+## 🔮 Future Enhancements
+
+- Company verification
+- Job portal integration
+- Browser extension
+- Multilingual fraud detection
+- Fraud reporting system
+- Improved AI model evaluation
+- Email and SMS alerts
+
+## 👩‍💻 Developer
+
+**Leena Borse**
+
+Bachelor of Engineering — Automation and Robotics Engineering
+
+GitHub: https://github.com/LeenaBors11
+
+## 📌 Project Status
+
+Developed, tested and deployed.
+
+Built as a full-stack AI-powered portfolio project.
